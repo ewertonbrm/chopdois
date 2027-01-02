@@ -3,9 +3,9 @@ const PATCHES=[[0x1fc9f,[0x20,0x0c],[0x18,0x0c]],[0x1fed4,[0x91,0x38,0x08],[0,0,
  [0x3799,[0x3d],[0]],[0x3ba8,[0x3d],[0]],[0x3bef,[0x3d],[0]]];
 (async()=>{
 const [m,rom]=await Promise.all([Binjgb(),fetch('game.gb').then(r=>r.arrayBuffer())]);
-const size=(rom.byteLength+0x7fff)&~0x7fff, ptr=m._malloc(size);
+const size=(rom.byteLength+0x7fff)&~0x7fff;
+let ptr; // o emulator_delete libera este buffer: aloca um novo a cada boot
 const heap=(p,n)=>new Uint8Array(m.HEAP8.buffer,p,n);
-heap(ptr,size).fill(0);heap(ptr,size).set(new Uint8Array(rom));
 const AC=new (window.AudioContext||window.webkitAudioContext)();
 let inv=true,sound=true,e,joy,next=0;
 const patch=()=>PATCHES.forEach(([o,a,b])=>heap(ptr+o,a.length).set(inv?b:a));
@@ -13,7 +13,7 @@ const keys=new Map();
 function palette(){for(let t=0;t<3;t++)m._emulator_set_bw_palette_simple(e,t,0xff0fbc9b,0xff0fac8b,0xff306230,0xff0f380f)}
 function boot(){
  if(e){m._emulator_delete(e);m._joypad_delete(joy)}
- heap(ptr,size).set(new Uint8Array(rom));
+ ptr=m._malloc(size);heap(ptr,size).fill(0);heap(ptr,size).set(new Uint8Array(rom));
  e=m._emulator_new_simple(ptr,size,AC.sampleRate,2048,0);
  patch(); // depois da verificação do cabeçalho
  joy=m._joypad_new();m._emulator_set_default_joypad_callback(e,joy);
